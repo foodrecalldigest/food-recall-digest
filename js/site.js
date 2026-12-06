@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded',function(){
   n.textContent='0';requestAnimationFrame(step);setTimeout(function(){n.textContent=to},1300)});
  document.querySelectorAll('.rc').forEach(function(c){
   c.querySelector('.rc-head').addEventListener('click',function(ev){if(ev.target.closest('a'))return;setCard(c,!c.classList.contains('open'),true)})});
+ document.querySelectorAll('ol.stlist').forEach(function(o){opage(o,0)});
  openHash();window.addEventListener('hashchange',openHash);
  document.addEventListener('click',function(ev){var a=ev.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){ev.preventDefault();openHash()}});
 });
@@ -28,8 +29,16 @@ function setCard(c,open,animate){
   if(fx){var a=body.animate([{height:body.scrollHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:260,easing:'ease-in'});a.onfinish=done}else done();
   if(animate&&location.hash==='#'+c.id)history.replaceState(null,'',location.pathname+location.search)}
 }
+// Still open (Dec 6): show 10 rows of a list at a time; Previous / Next move a page. Without this script every row shows.
+function opage(ol,p){var n=+ol.getAttribute('data-page')||10,li=ol.children,t=li.length,max=Math.max(0,Math.ceil(t/n)-1);
+ p=Math.max(0,Math.min(p,max));ol.setAttribute('data-p',p);
+ for(var i=0;i<t;i++)li[i].hidden=(i<p*n||i>=(p+1)*n);
+ var g=ol.nextElementSibling;if(!g||!g.classList.contains('opager'))return;g.hidden=false;
+ g.querySelector('.opos').textContent=(p*n+1)+' to '+Math.min(t,(p+1)*n)+' of '+t;
+ g.querySelector('[data-act="opage-prev"]').disabled=(p===0);g.querySelector('[data-act="opage-next"]').disabled=(p===max)}
 function openHash(){var h=location.hash&&document.getElementById(location.hash.slice(1));if(!h)return;
  if(h.classList.contains('rc'))setCard(h,true,false);
+ var ol=h.parentElement;if(ol&&ol.classList.contains('stlist')){opage(ol,Math.floor([].indexOf.call(ol.children,h)/(+ol.getAttribute('data-page')||10)))}
  if(h.classList.contains('ng')){var m=h.querySelector('details.nmore');if(m)m.open=true}/* email "N more stories" link */
  var d=h.tagName==='DETAILS'?h:h.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}
  h.scrollIntoView({block:'start'})}
@@ -39,7 +48,10 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
  var a=b.getAttribute('data-act');
  if(a==='cards-open')setCards(true,b);else if(a==='cards-close')setCards(false,b);
  else if(a==='stores-open')setStores(true);else if(a==='stores-close')setStores(false);
- else if(a==='share')share(b);});
+ else if(a==='share')share(b);
+ else if(a==='opage-next'||a==='opage-prev'){var ol=b.closest('.opager').previousElementSibling;
+  opage(ol,(+ol.getAttribute('data-p')||0)+(a==='opage-next'?1:-1));
+  var s=ol.closest('details').querySelector('summary');if(s.getBoundingClientRect().top<0)s.scrollIntoView({block:'start'})}});
 // Share a recall card: the phone's share sheet, else copy the link. Only our own site's links are shared.
 function share(b){var u=b.getAttribute('data-url')||'',t=b.getAttribute('data-title')||document.title;
  if(!/^https:\/\/foodrecalldigest\.com\//.test(u))u=location.href;
